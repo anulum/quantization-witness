@@ -207,7 +207,6 @@ def test_document_is_a_regular_file(tmp_path: Path) -> None:
             document(path, {"mode"})
 
 
-@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="named pipes are not available here")
 def test_a_named_pipe_is_refused_without_blocking(tmp_path: Path) -> None:
     """A named pipe is not a regular file and is refused at once."""
     fifo = tmp_path / "events"
