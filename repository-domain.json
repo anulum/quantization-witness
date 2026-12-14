@@ -1,0 +1,59 @@
+{
+  "capabilities": [
+    {
+      "capability_id": "linear-lc",
+      "evidence": {
+        "coverage_scope": "src/quantization_witness",
+        "test_modules": [
+          "tests/test_command.py",
+          "tests/test_linear_lc.py"
+        ],
+        "validation_anchor": "linear-lc"
+      },
+      "maturity": "computational_prototype",
+      "module": "quantization_witness.linear_lc",
+      "public_entry_points": [
+        "compare",
+        "document",
+        "main",
+        "positive",
+        "unique_fields"
+      ],
+      "schema_ids_qualified": [
+        "quantization_witness.linear_lc_candidate.v1",
+        "quantization_witness.linear_lc_comparison.v1",
+        "quantization_witness.linear_lc_design.v1"
+      ]
+    }
+  ],
+  "claims": [],
+  "domain_runtime_dependencies": [],
+  "evidence_maturity": "computational_prototype",
+  "lifecycle": "public_repository",
+  "owner_group": "SCPN-QUANTUM-COMPUTING-SYSTEMS",
+  "planned_owned_schema_ids": [
+    "quantization_witness.linear_lc_comparison.v1",
+    "quantization_witness.linear_lc_design.v1",
+    "quantization_witness.linear_lc_candidate.v1",
+    "quantization_witness.spectrum_comparison.v1"
+  ],
+  "public_remote": "https://github.com/anulum/quantization-witness",
+  "qualified_owned_schema_ids": [
+    "quantization_witness.linear_lc_candidate.v1",
+    "quantization_witness.linear_lc_comparison.v1",
+    "quantization_witness.linear_lc_design.v1"
+  ],
+  "repository_name": "QUANTIZATION-WITNESS",
+  "tooling_python": {
+    "actual_version": "3.13.16",
+    "design_baseline": "3.13",
+    "development_lock_sha256": "72db9a4a4711658b61b3427b22a5c3dd12782a75eb36e665acb6a30733ab6502",
+    "supported_range": ">=3.13.16,<3.14"
+  },
+  "validation_profile": {
+    "id": "gotm.enterprise-repository-tier0.local-scaffold",
+    "profile_sha256": "f453a70eae008c41f8d26a1f495ec3636f64739bcedb9caac0bdf8774300905c",
+    "revision": "2026-10-04",
+    "standard_sha256": "8421674a61444474447fad2f4d2bfc54dc5a1ea12ae988785e57dbcab385938c"
+  }
+}

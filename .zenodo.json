@@ -1,0 +1,19 @@
+{
+  "creators": [
+    {
+      "affiliation": "ANULUM",
+      "name": "Šotek, Miroslav",
+      "orcid": "0009-0009-3560-0851"
+    }
+  ],
+  "description": "Repository validation tooling, design and a first computational prototype (a comparison of one lossless LC transition with its analytic reference) for an independent tool that verifies transition frequencies claimed for superconducting circuits against a physical circuit model, with explicit mode identity, units and design provenance. No multi-mode or nonlinear model is released.",
+  "keywords": [
+    "circuit quantization",
+    "superconducting circuits",
+    "transition frequencies",
+    "independent verification"
+  ],
+  "license": "AGPL-3.0-or-later",
+  "title": "Quantization Witness",
+  "upload_type": "software"
+}

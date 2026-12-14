@@ -1,0 +1,42 @@
+{
+  "capabilities": [
+    {
+      "capability_id": "linear-lc",
+      "evidence": {
+        "coverage_scope": "src/quantization_witness",
+        "test_modules": [
+          "tests/test_command.py",
+          "tests/test_linear_lc.py"
+        ],
+        "validation_anchor": "linear-lc"
+      },
+      "maturity": "computational_prototype",
+      "module": "quantization_witness.linear_lc",
+      "public_entry_points": [
+        "compare",
+        "document",
+        "main",
+        "positive",
+        "unique_fields"
+      ],
+      "schema_ids_qualified": [
+        "quantization_witness.linear_lc_candidate.v1",
+        "quantization_witness.linear_lc_comparison.v1",
+        "quantization_witness.linear_lc_design.v1"
+      ]
+    }
+  ],
+  "claims": [],
+  "evidence_maturity": "computational_prototype",
+  "lifecycle": "public_repository",
+  "qualified_owned_schema_ids": [
+    "quantization_witness.linear_lc_candidate.v1",
+    "quantization_witness.linear_lc_comparison.v1",
+    "quantization_witness.linear_lc_design.v1"
+  ],
+  "repository_name": "QUANTIZATION-WITNESS",
+  "source_metadata": {
+    "path": "repository-domain.json",
+    "sha256": "8faf26e5b4327681050ba285457e3fb3ac04be2825ad5ed14072fcaadb092793"
+  }
+}

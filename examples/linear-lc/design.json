@@ -1,0 +1,6 @@
+{
+  "profile": "linear-lc.v1",
+  "mode": "resonator-A",
+  "inductance_H": 1e-8,
+  "capacitance_F": 1e-12
+}

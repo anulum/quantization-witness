@@ -1,0 +1,33 @@
+{
+  "@context": "https://w3id.org/codemeta/3.0",
+  "author": [
+    {
+      "affiliation": {
+        "name": "ANULUM",
+        "type": "Organization"
+      },
+      "email": "protoscience@anulum.li",
+      "familyName": "Šotek",
+      "givenName": "Miroslav",
+      "id": "https://orcid.org/0009-0009-3560-0851",
+      "type": "Person"
+    }
+  ],
+  "codeRepository": "https://github.com/anulum/quantization-witness",
+  "description": "Repository validation tooling, design and a first computational prototype (a comparison of one lossless LC transition with its analytic reference) for an independent tool that verifies transition frequencies claimed for superconducting circuits against a physical circuit model, with explicit mode identity, units and design provenance. No multi-mode or nonlinear model is released.",
+  "developmentStatus": "https://www.repostatus.org/#concept",
+  "issueTracker": "https://github.com/anulum/quantization-witness/issues",
+  "keywords": [
+    "circuit quantization",
+    "superconducting circuits",
+    "transition frequencies",
+    "independent verification"
+  ],
+  "license": "https://spdx.org/licenses/AGPL-3.0-or-later",
+  "name": "Quantization Witness",
+  "programmingLanguage": [
+    "Python"
+  ],
+  "type": "SoftwareSourceCode",
+  "url": "https://anulum.li/"
+}

@@ -1,0 +1,60 @@
+{
+  "$id": "quantization_witness.linear_lc_comparison.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The comparison report written by quantization_witness.linear_lc: a candidate transition frequency of one lossless LC mode against the analytic reference 1/(2π√(LC)) of its design. Rules beyond this schema, enforced by the comparison: design_sha256 and candidate_sha256 are the SHA-256 of the exact input bytes; the candidate names that design digest and the design's mode; candidate_Hz is the candidate value converted to Hz; relative_error is |candidate_Hz − reference_Hz| / reference_Hz and is finite; the verdict is agrees when relative_error is at most relative_tolerance. An inadmissible input produces no report of this form.",
+  "properties": {
+    "candidate_Hz": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "candidate_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "design_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "evidence": {
+      "const": "analytic"
+    },
+    "mode": {
+      "pattern": "\\S",
+      "type": "string"
+    },
+    "profile": {
+      "const": "linear-lc.v1"
+    },
+    "reference_Hz": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "relative_error": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "relative_tolerance": {
+      "const": 1e-06
+    },
+    "verdict": {
+      "enum": [
+        "agrees",
+        "disagrees"
+      ]
+    }
+  },
+  "required": [
+    "candidate_Hz",
+    "candidate_sha256",
+    "design_sha256",
+    "evidence",
+    "mode",
+    "profile",
+    "reference_Hz",
+    "relative_error",
+    "relative_tolerance",
+    "verdict"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,33 @@
+{
+  "$id": "quantization_witness.linear_lc_candidate.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The candidate record read by quantization_witness.linear_lc: a claimed transition frequency for one design. Rules beyond this schema, enforced by the reader: the file is at most 65,536 bytes of UTF-8 JSON without repeated fields; design_sha256 is the SHA-256 of the exact design bytes; mode equals the design's mode; value is a finite binary64 value that stays positive after conversion to Hz.",
+  "properties": {
+    "design_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "mode": {
+      "pattern": "\\S",
+      "type": "string"
+    },
+    "unit": {
+      "enum": [
+        "Hz",
+        "rad/s"
+      ]
+    },
+    "value": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    }
+  },
+  "required": [
+    "design_sha256",
+    "mode",
+    "unit",
+    "value"
+  ],
+  "type": "object"
+}

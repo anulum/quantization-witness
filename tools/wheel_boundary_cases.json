@@ -1,0 +1,182 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "quantization-witness",
+        "linear-lc",
+        "compare",
+        "design.json",
+        "candidate.json"
+      ],
+      "exit": 0,
+      "files": {
+        "candidate.json": "{\n  \"design_sha256\": \"ebf8df6af7e545a90ffe4de348c7871ae892167c0e364d840de222067207f946\",\n  \"mode\": \"resonator-A\",\n  \"value\": 1591549430.9189534,\n  \"unit\": \"Hz\"\n}\n",
+        "design.json": "{\n  \"profile\": \"linear-lc.v1\",\n  \"mode\": \"resonator-A\",\n  \"inductance_H\": 1e-8,\n  \"capacitance_F\": 1e-12\n}\n"
+      },
+      "name": "compare-agrees",
+      "report": {
+        "candidate_sha256": "c4e438f6afcecf84917d1f6ecb86545cff79b5a58b5b18f82c124b341417b70a",
+        "design_sha256": "ebf8df6af7e545a90ffe4de348c7871ae892167c0e364d840de222067207f946",
+        "evidence": "analytic",
+        "mode": "resonator-A",
+        "profile": "linear-lc.v1",
+        "relative_tolerance": 1e-06,
+        "verdict": "agrees"
+      }
+    },
+    {
+      "argv": [
+        "quantization-witness",
+        "linear-lc",
+        "compare",
+        "design.json",
+        "candidate.json"
+      ],
+      "exit": 0,
+      "files": {
+        "candidate.json": "{\n  \"design_sha256\": \"ebf8df6af7e545a90ffe4de348c7871ae892167c0e364d840de222067207f946\",\n  \"mode\": \"resonator-A\",\n  \"value\": 10000000000.0,\n  \"unit\": \"rad/s\"\n}\n",
+        "design.json": "{\n  \"profile\": \"linear-lc.v1\",\n  \"mode\": \"resonator-A\",\n  \"inductance_H\": 1e-8,\n  \"capacitance_F\": 1e-12\n}\n"
+      },
+      "name": "compare-angular-agrees",
+      "report": {
+        "candidate_sha256": "05608b7738d2e5f027e1ad50b6ab8899fdd99a280ed601a81dc4ea213b6c3f67",
+        "verdict": "agrees"
+      }
+    },
+    {
+      "argv": [
+        "quantization-witness",
+        "linear-lc",
+        "compare",
+        "design.json",
+        "candidate.json"
+      ],
+      "exit": 1,
+      "files": {
+        "candidate.json": "{\n  \"design_sha256\": \"ebf8df6af7e545a90ffe4de348c7871ae892167c0e364d840de222067207f946\",\n  \"mode\": \"resonator-A\",\n  \"value\": 10000000000.0,\n  \"unit\": \"Hz\"\n}\n",
+        "design.json": "{\n  \"profile\": \"linear-lc.v1\",\n  \"mode\": \"resonator-A\",\n  \"inductance_H\": 1e-8,\n  \"capacitance_F\": 1e-12\n}\n"
+      },
+      "name": "compare-mislabelled-disagrees",
+      "report": {
+        "candidate_Hz": 10000000000.0,
+        "verdict": "disagrees"
+      }
+    },
+    {
+      "argv": [
+        "quantization-witness",
+        "linear-lc",
+        "compare",
+        "design.json",
+        "candidate.json"
+      ],
+      "exit": 2,
+      "files": {
+        "candidate.json": "{\n  \"design_sha256\": \"ebf8df6af7e545a90ffe4de348c7871ae892167c0e364d840de222067207f946\",\n  \"mode\": \"resonator-A\",\n  \"value\": 1591549430.9189534,\n  \"unit\": \"Hz\"\n}\n",
+        "design.json": "{\n  \"profile\": \"linear-lc.v1\",\n  \"mode\": \"resonator-A\",\n  \"inductance_H\": 1e-8,\n  \"capacitance_F\": 1e-12\n}\n "
+      },
+      "name": "compare-other-design",
+      "report": {
+        "reason": "candidate refers to different design bytes",
+        "verdict": "inadmissible"
+      }
+    },
+    {
+      "argv": [
+        "quantization-witness",
+        "linear-lc",
+        "compare",
+        "design.json",
+        "candidate.json"
+      ],
+      "exit": 2,
+      "files": {
+        "candidate.json": "{\n  \"design_sha256\": \"ebf8df6af7e545a90ffe4de348c7871ae892167c0e364d840de222067207f946\",\n  \"mode\": \"resonator-B\",\n  \"value\": 1591549430.9189534,\n  \"unit\": \"Hz\"\n}\n",
+        "design.json": "{\n  \"profile\": \"linear-lc.v1\",\n  \"mode\": \"resonator-A\",\n  \"inductance_H\": 1e-8,\n  \"capacitance_F\": 1e-12\n}\n"
+      },
+      "name": "compare-other-mode",
+      "report": {
+        "reason": "missing or incompatible mode identity",
+        "verdict": "inadmissible"
+      }
+    },
+    {
+      "argv": [
+        "quantization-witness",
+        "linear-lc",
+        "compare",
+        "design.json",
+        "candidate.json"
+      ],
+      "exit": 2,
+      "files": {
+        "candidate.json": "{\n  \"design_sha256\": \"ebf8df6af7e545a90ffe4de348c7871ae892167c0e364d840de222067207f946\",\n  \"mode\": \"resonator-A\",\n  \"value\": 1591549430.9189534,\n  \"unit\": \"GHz\"\n}\n",
+        "design.json": "{\n  \"profile\": \"linear-lc.v1\",\n  \"mode\": \"resonator-A\",\n  \"inductance_H\": 1e-8,\n  \"capacitance_F\": 1e-12\n}\n"
+      },
+      "name": "compare-other-unit",
+      "report": {
+        "reason": "expected Hz or rad/s",
+        "verdict": "inadmissible"
+      }
+    },
+    {
+      "argv": [
+        "quantization-witness",
+        "linear-lc",
+        "compare",
+        "design.json",
+        "candidate.json"
+      ],
+      "exit": 2,
+      "files": {
+        "candidate.json": "{\n  \"design_sha256\": \"ebf8df6af7e545a90ffe4de348c7871ae892167c0e364d840de222067207f946\",\n  \"mode\": \"resonator-A\",\n  \"value\": 1591549430.9189534,\n  \"unit\": \"Hz\"\n}\n"
+      },
+      "name": "compare-missing-input",
+      "report": {
+        "reason": "expected a regular input file",
+        "verdict": "inadmissible"
+      }
+    },
+    {
+      "argv": [
+        "quantization-witness"
+      ],
+      "exit": 4,
+      "files": {},
+      "name": "invalid-invocation",
+      "report": {
+        "code": "invalid_arguments",
+        "status": "invalid_invocation"
+      }
+    },
+    {
+      "argv": [
+        "quantization-witness",
+        "spectrum",
+        "x"
+      ],
+      "exit": 4,
+      "files": {},
+      "name": "unknown-group",
+      "report": {
+        "code": "invalid_arguments",
+        "status": "invalid_invocation"
+      }
+    },
+    {
+      "argv": [
+        "quantization-witness",
+        "linear-lc",
+        "import",
+        "x"
+      ],
+      "exit": 4,
+      "files": {},
+      "name": "other-action",
+      "report": {
+        "code": "invalid_arguments",
+        "status": "invalid_invocation"
+      }
+    }
+  ]
+}

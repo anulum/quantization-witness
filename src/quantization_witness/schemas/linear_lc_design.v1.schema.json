@@ -1,0 +1,30 @@
+{
+  "$id": "quantization_witness.linear_lc_design.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The linear-lc.v1 design record read by quantization_witness.linear_lc: one named lossless LC mode with its inductance in henry and its capacitance in farad. Rules beyond this schema, enforced by the reader: the file is at most 65,536 bytes of UTF-8 JSON without repeated fields; both quantities are finite binary64 values; the record is identified by the SHA-256 of its exact bytes.",
+  "properties": {
+    "capacitance_F": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "inductance_H": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "mode": {
+      "pattern": "\\S",
+      "type": "string"
+    },
+    "profile": {
+      "const": "linear-lc.v1"
+    }
+  },
+  "required": [
+    "capacitance_F",
+    "inductance_H",
+    "mode",
+    "profile"
+  ],
+  "type": "object"
+}
