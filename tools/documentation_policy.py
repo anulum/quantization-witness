@@ -79,6 +79,7 @@ API_MODULES = frozenset(
         "wheel_boundary",
         "repro_build",
         "guard_mutation",
+        "dead_code_report",
         "quantization_witness.linear_lc",
         "quantization_witness.command",
     }

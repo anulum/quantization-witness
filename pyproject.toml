@@ -94,6 +94,31 @@ directory = "security"
 name = "Security"
 showcontent = true
 
+[tool.basedpyright]
+include = ["src/quantization_witness", "tests/test_command.py", "tests/test_linear_lc.py"]
+extraPaths = ["src", "tools"]
+pythonVersion = "3.13"
+pythonPlatform = "Linux"
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
+
+[tool.deptry]
+known_first_party = ["quantization_witness"]
+
+[tool.importlinter]
+root_package = "quantization_witness"
+
+[[tool.importlinter.contracts]]
+name = "Quantization Witness: the command above the capabilities, each module in its measured layer"
+type = "layers"
+containers = ["quantization_witness"]
+exhaustive = true
+layers = [
+    "command",
+    "linear_lc",
+]
+
 [tool.mypy]
 python_version = "3.13"
 strict = true
@@ -107,7 +132,7 @@ cache_dir = ".tool-cache/mypy"
 testpaths = ["tests"]
 pythonpath = ["src", "tools"]
 addopts = "--strict-config --strict-markers"
-filterwarnings = ["error::pytest.PytestConfigWarning"]
+filterwarnings = ["error", "error::pytest.PytestConfigWarning"]
 
 [tool.coverage.run]
 branch = true

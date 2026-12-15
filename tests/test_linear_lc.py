@@ -22,6 +22,7 @@ from typing import Any
 
 import pytest
 from jsonschema import Draft202012Validator
+from jsonschema.protocols import Validator
 
 from quantization_witness import linear_lc
 from quantization_witness.linear_lc import (
@@ -293,7 +294,7 @@ def test_module_runs_as_a_script(
     assert json.loads(capsys.readouterr().out)["verdict"] == "agrees"
 
 
-def _validator(schema_id: str) -> Draft202012Validator:
+def _validator(schema_id: str) -> Validator:
     schema = json.loads((ROOT / "schemas" / f"{schema_id}.schema.json").read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
     assert schema["$id"] == schema_id
@@ -337,7 +338,7 @@ def test_every_report_satisfies_the_schema(tmp_path: Path) -> None:
         {"extra": 1},
     ],
 )
-def test_the_schema_refuses_a_changed_report(change: dict[str, object], tmp_path: Path) -> None:
+def test_the_schema_refuses_a_changed_report(change: dict[str, Any], tmp_path: Path) -> None:
     """A report with a changed constant, bound, format or field does not satisfy the schema."""
     report = _compare(tmp_path)
     assert list(_validator(SCHEMA_ID).iter_errors({**report, **change})) != []
@@ -373,7 +374,7 @@ def test_admitted_inputs_satisfy_their_schemas(tmp_path: Path) -> None:
     ],
 )
 def test_a_refused_design_does_not_satisfy_its_schema(
-    change: dict[str, object], tmp_path: Path
+    change: dict[str, Any], tmp_path: Path
 ) -> None:
     """A design the comparison refuses also fails the design schema."""
     assert list(_validator(DESIGN_SCHEMA_ID).iter_errors({**DESIGN, **change})) != []
@@ -394,7 +395,7 @@ def test_a_refused_design_does_not_satisfy_its_schema(
     ],
 )
 def test_a_refused_candidate_does_not_satisfy_its_schema(
-    change: dict[str, object], tmp_path: Path
+    change: dict[str, Any], tmp_path: Path
 ) -> None:
     """A candidate the comparison refuses also fails the candidate schema."""
     _, path = _files(tmp_path, None, **change)

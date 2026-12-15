@@ -16,7 +16,7 @@ import math
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any, TextIO, TypeIs
 
 __all__ = ["compare", "document", "main", "positive", "unique_fields"]
 
@@ -26,6 +26,14 @@ SCHEMA_ID = "quantization_witness.linear_lc_comparison.v1"
 DESIGN_SCHEMA_ID = "quantization_witness.linear_lc_design.v1"
 #: Identifier of the JSON Schema of the candidate record.
 CANDIDATE_SCHEMA_ID = "quantization_witness.linear_lc_candidate.v1"
+
+
+def _is_object(value: object) -> TypeIs[dict[str, object]]:
+    """Return whether ``value`` is a JSON object.
+
+    JSON parsing gives every key of an object as a string, so only the container is checked.
+    """
+    return isinstance(value, dict)
 
 
 def unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -45,6 +53,15 @@ def unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
     ------
     ValueError
         If a field is repeated.
+
+    Examples
+    --------
+    >>> unique_fields([("mode", "A"), ("unit", "Hz")])
+    {'mode': 'A', 'unit': 'Hz'}
+    >>> unique_fields([("mode", "A"), ("mode", "B")])
+    Traceback (most recent call last):
+    ...
+    ValueError: duplicate field: mode
     """
     result: dict[str, object] = {}
     for key, value in pairs:
@@ -82,7 +99,7 @@ def document(path: Path, fields: set[str]) -> tuple[dict[str, object], str]:
     if len(raw) > 65536:
         raise ValueError("input exceeds 65536 bytes")
     obj = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields)
-    if not isinstance(obj, dict) or set(obj) != fields:
+    if not _is_object(obj) or set(obj) != fields:
         raise ValueError("unexpected document fields")
     return obj, hashlib.sha256(raw).hexdigest()
 
@@ -104,6 +121,15 @@ def positive(value: Any) -> float:
     ------
     ValueError
         If the value is another type, not finite, zero or negative.
+
+    Examples
+    --------
+    >>> positive(2.5)
+    2.5
+    >>> positive(True)
+    Traceback (most recent call last):
+    ...
+    ValueError: expected a finite positive quantity
     """
     if type(value) not in (float, int) or not math.isfinite(value) or value <= 0:
         raise ValueError("expected a finite positive quantity")
