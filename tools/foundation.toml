@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# QUANTIZATION-WITNESS — repository facts of the shared foundation tools
+
+[repository]
+name = "QUANTIZATION-WITNESS"
+scope = "implemented_capability"
+code_paths = ["src", "tools", "tests"]
+
+[schedule]
+scorecard_cron = "33 3 * * 1"
+
+[pins]
+"dependency-provenance.json" = "485db1c512f990a1a15e3587d7d4680e6539b24ccab983a0392a94813dc3575a"
+"native-tool-provenance.json" = "7e6a19d9f0e20e31f32c6e977b4adaf3af2831a9da8a9e95580cfa6ed9a81e3b"
+"workflow-provenance.json" = "742bbdf6dc532636b5c0dc5ccc52da5f9d578e94cb21e67b74ca53aa165270a6"
+
+[sizes]
+"native-tool-provenance.json" = 8255
