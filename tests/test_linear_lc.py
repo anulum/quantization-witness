@@ -16,6 +16,7 @@ import math
 import os
 import runpy
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -209,11 +210,25 @@ def test_document_is_a_regular_file(tmp_path: Path) -> None:
 
 
 def test_a_named_pipe_is_refused_without_blocking(tmp_path: Path) -> None:
-    """A named pipe is not a regular file and is refused at once."""
+    """A named pipe is not a regular file and is refused at once.
+
+    A writer lets a mutant that omits the check read an empty JSON object and reach EOF.
+    If the guard refuses the FIFO, the cleanup reader releases the waiting writer.
+    """
     fifo = tmp_path / "events"
     os.mkfifo(fifo)
-    with pytest.raises(ValueError, match="expected a regular input file"):
-        document(fifo, {"mode"})
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        writer = pool.submit(fifo.write_bytes, b"{}")
+        try:
+            with pytest.raises(ValueError, match="expected a regular input file"):
+                document(fifo, {"mode"})
+        finally:
+            reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+            try:
+                written = writer.result(timeout=5)
+                assert written == 2
+            finally:
+                os.close(reader)
 
 
 def test_document_is_one_closed_object(tmp_path: Path) -> None:

@@ -26,6 +26,16 @@ QUANTIZATION-WITNESS — repository foundation
 
 ### Changed
 
+- Guard mutation v2. Each mutant changes one token in place, so comment and layout edits are never
+  mutants. The run reads the committed index and fails when the checkout differs or changes. The
+  unmutated reference records every collected and deselected test, each phase outcome, the plugins
+  registered and active at every phase, each by its class or module, and the imported module digest.
+  A mutant is killed only by a test call failure with everything else unchanged. Skips, expected
+  failures, rewritten reports and plugins that come, go or change definition are errors, never kills.
+  Allowlist entries carry the module and mutant digests.
+- The named-pipe test gives the pipe a writer that sends an empty JSON object and closes, so a reader
+  that skipped the regular-file check fails at once on the fields instead of blocking until the guard
+  mutation run times out; a cleanup reader releases the writer when the check refuses the pipe.
 - The receipt-pinning tools (workflow rules, dependency alignment, native tool bootstrap) are now one shared
   release, identical in every foundation; this repository's own data moved to `tools/foundation.toml`. Two new
   preflight checks prove that the shared files are exactly their release (`shared-tools`) and that every pinned
