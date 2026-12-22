@@ -14,7 +14,7 @@ import io
 import json
 import math
 import os
-import runpy
+import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from importlib import resources
@@ -25,7 +25,6 @@ import pytest
 from jsonschema import Draft202012Validator
 from jsonschema.protocols import Validator
 
-from quantization_witness import linear_lc
 from quantization_witness.linear_lc import (
     CANDIDATE_SCHEMA_ID,
     DESIGN_SCHEMA_ID,
@@ -38,6 +37,10 @@ from quantization_witness.linear_lc import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+COVERED = [
+    *(sys.executable, "-m", "coverage", "run"),
+    *("--branch", "--parallel-mode", "--source=src"),
+]
 EX = ROOT / "examples/linear-lc"
 PATHS = [str(EX / "design.json"), str(EX / "candidate.json")]
 DESIGN: dict[str, Any] = {
@@ -297,16 +300,19 @@ def test_entry_point_needs_two_files(capsys: pytest.CaptureFixture[str]) -> None
     assert "quantization-witness linear-lc compare" in capsys.readouterr().err
 
 
-def test_module_runs_as_a_script(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """``python -m quantization_witness.linear_lc`` exits with the entry point's code."""
-    monkeypatch.setattr(sys, "argv", ["linear_lc", *PATHS])
-    monkeypatch.delitem(sys.modules, linear_lc.__name__)
-    with pytest.raises(SystemExit) as raised:
-        runpy.run_module(linear_lc.__name__, run_name="__main__")
-    assert raised.value.code == 0
-    assert json.loads(capsys.readouterr().out)["verdict"] == "agrees"
+def test_module_runs_as_a_script() -> None:
+    """``python -m quantization_witness.linear_lc`` reads its process arguments and exits with the entry point's code."""
+    result = subprocess.run(
+        [*COVERED, "-m", "quantization_witness.linear_lc", *PATHS],
+        cwd=ROOT,
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(ROOT / "src")},
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["verdict"] == "agrees"
 
 
 def _validator(schema_id: str) -> Validator:
