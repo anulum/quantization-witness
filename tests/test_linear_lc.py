@@ -17,6 +17,7 @@ import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -52,6 +53,21 @@ DESIGN: dict[str, Any] = {
 REFERENCE = (1.0 / math.tau) / math.sqrt(1e-8) / math.sqrt(1e-12)
 QUANTITY_REASON = "expected a finite positive quantity"
 MODE_REASON = "missing or incompatible mode identity"
+#: A design whose reference is exactly 1,000,000 Hz in binary64.
+MEGAHERTZ: dict[str, Any] = {
+    "inductance_H": 1,
+    "capacitance_F": float.fromhex("0x1.c84f5f1a32338p-46"),
+}
+#: Candidates 1 Hz from that reference, each between its two neighbouring binary64 numbers,
+#: with the exit code of the comparison.
+TOLERANCE_EDGE = [
+    (math.nextafter(999_999.0, 0.0), 1),
+    (999_999.0, 0),
+    (math.nextafter(999_999.0, math.inf), 0),
+    (math.nextafter(1_000_001.0, 0.0), 0),
+    (1_000_001.0, 0),
+    (math.nextafter(1_000_001.0, math.inf), 1),
+]
 
 
 def _sha(raw: bytes) -> str:
@@ -89,6 +105,18 @@ def _run(arguments: list[str]) -> tuple[int, str]:
     return main(arguments, output=stream), stream.getvalue()
 
 
+def _module(arguments: list[str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [*COVERED, "-m", "quantization_witness.linear_lc", *arguments],
+        cwd=ROOT,
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(ROOT / "src")},
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+
+
 def test_angular_candidate_agrees_with_the_analytic_reference(tmp_path: Path) -> None:
     """10 nH and 1 pF resonate at 1e10 rad/s, about 1.59155 GHz."""
     design, candidate = _files(tmp_path)
@@ -120,6 +148,23 @@ def test_cyclic_candidate_and_tolerance(tmp_path: Path) -> None:
     assert _compare(tmp_path, value=REFERENCE * (1 + 5e-7), unit="Hz")["verdict"] == "agrees"
     assert _compare(tmp_path, value=REFERENCE * (1 - 5e-7), unit="Hz")["verdict"] == "agrees"
     assert _compare(tmp_path, value=REFERENCE * (1 + 2e-6), unit="Hz")["verdict"] == "disagrees"
+
+
+@pytest.mark.parametrize(("value", "code"), TOLERANCE_EDGE)
+def test_the_tolerance_itself_agrees(value: float, code: int, tmp_path: Path) -> None:
+    """A computed relative error equal to the tolerance agrees; the next number beyond disagrees.
+
+    1 Hz in 1 MHz is exactly 1/1,000,000, which is greater than the binary64 number 1e-6. The
+    comparison's division rounds it to that number, so the rounded error decides, not the exact one.
+    """
+    assert float(Fraction(1, 1_000_000)) == 1e-6 < Fraction(1, 1_000_000)
+    design, candidate = _files(tmp_path, MEGAHERTZ, value=value, unit="Hz")
+    report = compare(design, candidate)
+    assert (report["reference_Hz"], report["candidate_Hz"]) == (1_000_000.0, value)
+    assert report["relative_error"] == float(abs(Fraction(value) - 1_000_000) / 1_000_000)
+    assert report["verdict"] == ("disagrees" if code else "agrees")
+    text = json.dumps(report, sort_keys=True) + "\n"
+    assert _run([str(design), str(candidate)]) == (code, text)
 
 
 def test_a_mislabelled_angular_frequency_disagrees(tmp_path: Path) -> None:
@@ -190,8 +235,7 @@ def test_results_outside_binary64_are_refused(tmp_path: Path) -> None:
         "relative error outside supported numeric range", tmp_path, huge, value=1e308, unit="Hz"
     )
     assert _compare(tmp_path, huge, value=1e-300, unit="Hz")["verdict"] == "disagrees"
-    with pytest.raises(OverflowError):
-        _compare(tmp_path, value=10**400, unit="Hz")
+    _refused(QUANTITY_REASON, tmp_path, value=10**400, unit="Hz")
 
 
 def test_document_size_limit_is_exact(tmp_path: Path) -> None:
@@ -228,7 +272,7 @@ def test_a_named_pipe_is_refused_without_blocking(tmp_path: Path) -> None:
         finally:
             reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
             try:
-                written = writer.result(timeout=5)
+                written = writer.result(timeout=300)
                 assert written == 2
             finally:
                 os.close(reader)
@@ -248,10 +292,13 @@ def test_document_is_one_closed_object(tmp_path: Path) -> None:
     path.write_bytes(b'{"mode": "A", "mode": "B"}')
     with pytest.raises(ValueError, match="duplicate field: mode"):
         document(path, {"mode"})
-    for raw in (b"{", b"\xff"):
+    for raw in (b"", b"{", b"\xff", b"[" * 60000):
         path.write_bytes(raw)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="^invalid UTF-8 JSON$"):
             document(path, {"mode"})
+    path.write_bytes(b'{"mode": ' + b"9" * 5000 + b"}")
+    with pytest.raises(ValueError, match="^JSON integer has too many digits$"):
+        document(path, {"mode"})
     assert unique_fields([("a", 1), ("b", 2)]) == {"a": 1, "b": 2}
 
 
@@ -275,9 +322,12 @@ def test_entry_point_exit_codes_follow_the_verdict(tmp_path: Path) -> None:
         (_files(tmp_path / "mode", mode="B"), MODE_REASON),
         (_files(tmp_path / "unit", unit="GHz"), "expected Hz or rad/s"),
         (_files(tmp_path / "nan", value=math.nan), QUANTITY_REASON),
-        (_files(tmp_path / "big", value=10**400), "int too large to convert to float"),
+        (_files(tmp_path / "big", value=10**400), QUANTITY_REASON),
         ((tmp_path / "absent.json", Path(PATHS[1])), "expected a regular input file"),
     ]
+    closed = _files(tmp_path / "closed")
+    closed[1].chmod(0)  # The system refuses to open it and would name the path.
+    cases.append((closed, "cannot read input"))
     for paths, reason in cases:
         code, text = _run([str(path) for path in paths])
         assert (code, json.loads(text)) == (2, {"verdict": "inadmissible", "reason": reason})
@@ -288,8 +338,10 @@ def test_entry_point_refuses_runaway_nesting(tmp_path: Path) -> None:
     design, candidate = _files(tmp_path)
     design.write_bytes(b"[" * 60000)
     code, text = _run([str(design), str(candidate)])
-    refusal = json.loads(text)
-    assert (code, refusal["verdict"], sorted(refusal)) == (2, "inadmissible", ["reason", "verdict"])
+    assert (code, json.loads(text)) == (
+        2,
+        {"verdict": "inadmissible", "reason": "invalid UTF-8 JSON"},
+    )
 
 
 def test_entry_point_needs_two_files(capsys: pytest.CaptureFixture[str]) -> None:
@@ -302,17 +354,20 @@ def test_entry_point_needs_two_files(capsys: pytest.CaptureFixture[str]) -> None
 
 def test_module_runs_as_a_script() -> None:
     """``python -m quantization_witness.linear_lc`` reads its process arguments and exits with the entry point's code."""
-    result = subprocess.run(
-        [*COVERED, "-m", "quantization_witness.linear_lc", *PATHS],
-        cwd=ROOT,
-        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(ROOT / "src")},
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
+    result = _module(PATHS)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["verdict"] == "agrees"
+
+
+@pytest.mark.parametrize(("value", "code"), TOLERANCE_EDGE)
+def test_module_exits_zero_at_the_tolerance_itself(value: float, code: int, tmp_path: Path) -> None:
+    """The module's own process gives the same exit codes 1 Hz beside a reference of 1 MHz."""
+    paths = _files(tmp_path, MEGAHERTZ, value=value, unit="Hz")
+    result = _module([str(path) for path in paths])
+    assert result.returncode == code, result.stderr
+    report = json.loads(result.stdout)
+    assert (report["reference_Hz"], report["candidate_Hz"]) == (1_000_000.0, value)
+    assert report["verdict"] == ("disagrees" if code else "agrees")
 
 
 def _validator(schema_id: str) -> Validator:
@@ -331,12 +386,13 @@ def test_packaged_schemas_equal_repository_schemas(schema_id: str) -> None:
 
 
 def test_every_report_satisfies_the_schema(tmp_path: Path) -> None:
-    """Agreeing and disagreeing reports in both units validate."""
+    """Agreeing and disagreeing reports in both units validate, as does an error of exactly zero."""
     validator = _validator(SCHEMA_ID)
     reports = (
         compare(Path(PATHS[0]), Path(PATHS[1])),
         _compare(tmp_path),
         _compare(tmp_path, unit="Hz"),
+        _compare(tmp_path, value=REFERENCE, unit="Hz"),
         _compare(tmp_path, value=1591549431, unit="Hz"),
         _compare(tmp_path, {"mode": " q0 "}, mode=" q0 "),
     )
@@ -353,8 +409,13 @@ def test_every_report_satisfies_the_schema(tmp_path: Path) -> None:
         {"relative_tolerance": 1e-3},
         {"relative_error": -1e-9},
         {"reference_Hz": 0},
+        {"candidate_Hz": 0},
         {"candidate_Hz": "1"},
         {"design_sha256": "A" * 64},
+        {"design_sha256": "0" * 63},
+        {"design_sha256": "0" * 65},
+        {"candidate_sha256": "0" * 63},
+        {"candidate_sha256": "0" * 65},
         {"mode": " "},
         {"extra": 1},
     ],
@@ -389,6 +450,7 @@ def test_admitted_inputs_satisfy_their_schemas(tmp_path: Path) -> None:
         {"mode": "  "},
         {"mode": 7},
         {"inductance_H": 0},
+        {"capacitance_F": 0},
         {"capacitance_F": -1.0},
         {"inductance_H": True},
         {"capacitance_F": "1e-12"},
@@ -413,6 +475,7 @@ def test_a_refused_design_does_not_satisfy_its_schema(
         {"value": "1e10"},
         {"mode": ""},
         {"design_sha256": "0" * 63},
+        {"design_sha256": "0" * 65},
     ],
 )
 def test_a_refused_candidate_does_not_satisfy_its_schema(

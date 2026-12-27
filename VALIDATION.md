@@ -37,6 +37,7 @@ The Python repository controls and their dedicated tests are enrolled in:
 **What its tests establish** (`tests/test_linear_lc.py`, `tests/test_command.py`):
 
 - 10 nH and 1 pF give 1e10 rad/s; a candidate in rad/s or in Hz at the reference agrees, and the verdict follows the fixed relative tolerance of 1e-6;
+- the tolerance itself agrees, compared with the relative error as rounded to binary64: at a reference of exactly 1 MHz, candidates 1 Hz below and above it agree and the next binary64 numbers beyond them disagree, in the library function, the command and the module's own process;
 - an angular frequency passed as Hz is reported as a disagreement with a relative error of 2π − 1;
 - a candidate that names other design bytes or another mode, another profile and an unknown unit are each refused for their stated reason;
 - quantities are finite positive numbers: booleans, text, zero, negatives and non-finite values are refused, as are a reference or a relative error outside the binary64 range;

@@ -9,8 +9,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
+import math
 import os
 import subprocess
 import sys
@@ -29,11 +31,37 @@ COVERED = [
 EX = ROOT / "examples/linear-lc"
 ARGUMENTS = [str(EX / name) for name in ("design.json", "candidate.json")]
 _INVALID = '{"code": "invalid_arguments", "status": "invalid_invocation"}\n'
+#: The bytes of a design whose reference is exactly 1,000,000 Hz in binary64.
+_MEGAHERTZ = json.dumps(
+    {
+        "profile": "linear-lc.v1",
+        "mode": "A",
+        "inductance_H": 1,
+        "capacitance_F": float.fromhex("0x1.c84f5f1a32338p-46"),
+    }
+).encode()
 
 
 def _run(arguments: list[str]) -> tuple[int, str]:
     stream = io.StringIO()
     return main(arguments, output=stream), stream.getvalue()
+
+
+def _process(directory: Path, arguments: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run an entry script like the installed command's in a real process."""
+    script = directory / "quantization-witness"
+    script.write_text(
+        "import sys\n\nfrom quantization_witness.command import main\n\nsys.exit(main())\n"
+    )
+    return subprocess.run(
+        [*COVERED, str(script), *arguments],
+        cwd=ROOT,
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(ROOT / "src")},
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
 
 
 def test_package_declares_its_development_version() -> None:
@@ -83,18 +111,34 @@ def test_help_lists_the_group(flag: str) -> None:
 
 def test_command_reads_the_arguments_and_output_of_its_process(tmp_path: Path) -> None:
     """An entry script like the installed command's reads a real process's arguments and output."""
-    script = tmp_path / "quantization-witness"
-    script.write_text(
-        "import sys\n\nfrom quantization_witness.command import main\n\nsys.exit(main())\n"
-    )
-    result = subprocess.run(
-        [*COVERED, str(script), "--help"],
-        cwd=ROOT,
-        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(ROOT / "src")},
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
+    result = _process(tmp_path, ["--help"])
     assert result.returncode == 0, result.stderr
     assert result.stdout.startswith("usage: quantization-witness GROUP ACTION ARGUMENTS\n")
+
+
+@pytest.mark.parametrize(
+    ("value", "code"),
+    [
+        (math.nextafter(999_999.0, 0.0), 1),
+        (999_999.0, 0),
+        (math.nextafter(999_999.0, math.inf), 0),
+        (math.nextafter(1_000_001.0, 0.0), 0),
+        (1_000_001.0, 0),
+        (math.nextafter(1_000_001.0, math.inf), 1),
+    ],
+)
+def test_command_exits_zero_at_the_tolerance_itself(
+    value: float, code: int, tmp_path: Path
+) -> None:
+    """1 Hz beside a reference of 1 MHz agrees, and the next binary64 number beyond disagrees."""
+    design, candidate = tmp_path / "design.json", tmp_path / "candidate.json"
+    design.write_bytes(_MEGAHERTZ)
+    digest = hashlib.sha256(_MEGAHERTZ).hexdigest()
+    candidate.write_text(
+        json.dumps({"design_sha256": digest, "mode": "A", "value": value, "unit": "Hz"})
+    )
+    result = _process(tmp_path, ["linear-lc", "compare", str(design), str(candidate)])
+    assert result.returncode == code, result.stderr
+    report = json.loads(result.stdout)
+    assert (report["reference_Hz"], report["candidate_Hz"]) == (1_000_000.0, value)
+    assert report["verdict"] == ("disagrees" if code else "agrees")

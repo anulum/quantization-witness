@@ -28,7 +28,7 @@ The metadata command is also directly available:
 
     .venv/bin/python tools/check_repository_metadata.py --root . --json
 
-The three fixed inputs are repository-domain.json, schemas/repository-domain.schema.json and requirements-dev.txt. Each read is bounded to one MiB. The expected project, owner, lifecycle, empty capability/claim population, planned schema names and complete toolchain/profile tuple are selected by maintained source. Supplied fields or a substituted schema cannot choose another policy. The command reads no generated capability inventory and never rewrites an input. Its finite descriptor selection is enforced by maintained source without loading a received schema or requiring a runtime schema plugin. It also checks the actual executing interpreter against the selected final Python version; a declared matching version cannot qualify a different runtime.
+The three fixed inputs are repository-domain.json, schemas/repository-domain.schema.json and requirements-dev.txt. Each read is bounded to one MiB. The expected project, owner, lifecycle, empty capability/claim population, planned schema names and complete toolchain tuple are selected by maintained source. Supplied fields or a substituted schema cannot choose another policy. The command reads no generated capability inventory and never rewrites an input. Its finite descriptor selection is enforced by maintained source without loading a received schema or requiring a runtime schema plugin. It also checks the actual executing interpreter against the selected final Python version; a declared matching version cannot qualify a different runtime.
 
 A planned schema name is a declaration, not registration or support. This local governance schema is not a scientific evidence format. Metadata success does not qualify the installed environment, designs, candidates, reports or downstream consumers.
 
@@ -219,7 +219,8 @@ or pre-release, and the tagged commit to be on `main`; `make release-build` chec
 wheel twice as above and places it alone in `dist/` only when both builds are identical. The publishing job, the only
 one with an identity token, runs in the protected `pypi` environment, receives exactly that wheel by its artefact
 digest and uploads it with trusted publishing and attestations. No source distribution is published, because its
-reproducibility is not established.
+reproducibility is not established. The one that the backend builds holds the package, its licence text and the example
+records of the [guide](linear-lc.md), and a test runs the guide's command in its unpacked folder.
 
 ::: release_check
 

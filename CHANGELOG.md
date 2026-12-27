@@ -16,6 +16,10 @@ QUANTIZATION-WITNESS — repository foundation
 
 ### Added
 
+- The tests of the linear LC comparison reach the tolerance itself. Candidates 1 Hz below and above a reference of
+  exactly 1 MHz agree and the next binary64 numbers beyond them disagree, in the library function, the command and the
+  module's own process. The schema tests cover a quantity of zero, a relative error of zero and digests one digit too
+  short and one too long.
 - The tests of the repository tools and of the entry points no longer replace a function, a stream or a program. They
   run the real tools on real repositories, packages, file names and processes with one thing broken: a project that
   does not build, install or import, an index Git cannot read, two files that pin each other, a mutant that does not
@@ -37,24 +41,34 @@ QUANTIZATION-WITNESS — repository foundation
 - The first implemented capability, the linear LC comparison `quantization_witness.linear_lc`, run as `quantization-witness linear-lc compare`. It compares a candidate transition frequency of one lossless LC mode with the analytic reference computed from the exact design bytes, under a fixed relative tolerance of 1e-6, and refuses a candidate that names another design or mode. The module is typed and carries the project's subcommand form; its report bytes and exit codes are unchanged. The report schema `quantization_witness.linear_lc_comparison.v1` and the input schemas `quantization_witness.linear_lc_design.v1` and `quantization_witness.linear_lc_candidate.v1` are qualified, and the repository moves to computational-prototype maturity.
 - Three preflight checks at the installed-artefact boundary: an offline wheel build installed and exercised outside the checkout, a two-export reproducible-build comparison, and guard mutation of the package against hand-written expectations.
 
+### Fixed
+
+- The linear LC comparison gives input that is no UTF-8 JSON, integers beyond the range of a float and files that
+  cannot be read a fixed reason; no report names a path.
+
 ### Changed
 
+- The development locks take `coverage` 7.18.1, `types-PyYAML` 6.0.12.20261226 and `webcolors` 26.12.0.
+- The wheel holds `NOTICE.md`.
+- The offline link check opens `index.html` for an address that ends in a folder.
+- A child process that gets no input reads an empty one instead of the input of the caller.
+- `repository-domain.json` and its schema no longer hold the field `validation_profile`.
+- Time limits of the tests and of the repository checks are at least 300 and 600 seconds.
+- The source package holds the example design and candidate of the linear LC comparison. A test builds the package,
+  unpacks it and runs the command of the guide in its folder.
 - The development tools, the workflow actions and the native tools move to their newest compatible releases, among them
   uv 0.14.0, ruff 0.17.8, mypy 2.5.0, Vale 3.33.1, OSV-Scanner 2.8.1 and CodeQL 2.27.7. The development environment
   uses CPython 3.13.18; the supported range is unchanged. The shared foundation tools are release 0.2.5. Vale 3.33.1
   also reports matches that releases since 3.30.0 could miss.
-- The CodeQL workflow compares the bundle it downloads with the byte count in the receipt. The count of the former bundle
-  had stayed in the workflow, so the analysis refused the right archive. A test now binds the download to the version,
-  the digest and the byte count of the receipt.
+- The CodeQL workflow compares the bundle it downloads with the byte count in the receipt. A test binds the download to
+  the version, the digest and the byte count of the receipt.
 - The licence texts of lychee and OSV-Scanner, which their releases leave out, lie in `tools/native-licences` and are no
-  longer downloaded, so a fault of the host that served them cannot end a run. Digest and size are checked as before.
+  longer downloaded. Digest and size are checked as before.
 - Every pinned download is repeated up to eight times over about four minutes after a server fault or a broken connection.
   Digest and size are checked as before.
-- Dependabot opens no version pull requests here, because a single update cannot renew the receipts that bind the locks.
-  Its alerts stay enabled.
+- Dependabot opens no version pull requests here. Its alerts stay enabled.
 - The source-provenance check accepts headers and sidecar records that end in any year from 2026 to the current UTC
-  year, the same year in both copyright lines. Before, it accepted only 2026 and would have refused every file written
-  in 2027.
+  year, the same year in both copyright lines. Before, it accepted only 2026.
 - Guard mutation removes a guard condition that spans several lines inside parentheses, so the mutant
   stays valid code and keeps every line in place. The validation documentation now states that skips
   and expected failures beside a passing call are part of the reference, and that the module digest is

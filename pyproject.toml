@@ -16,12 +16,15 @@ version = "0.1.0.dev0"
 description = "Independent verification of circuit quantization results; first capability: one lossless LC transition against its analytic reference."
 requires-python = ">=3.13.16,<3.14"
 license = "AGPL-3.0-or-later"
-license-files = ["LICENSES/AGPL-3.0-or-later.txt"]
+license-files = ["LICENSES/AGPL-3.0-or-later.txt", "NOTICE.md"]
 authors = [{ name = "Miroslav Šotek", email = "protoscience@anulum.li" }]
 dependencies = []
 
 [project.scripts]
 quantization-witness = "quantization_witness.command:main"
+
+[tool.poetry]
+include = [{ path = "examples/linear-lc", format = "sdist" }]
 
 [tool.ruff]
 target-version = "py313"

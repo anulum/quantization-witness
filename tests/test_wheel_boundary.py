@@ -14,9 +14,11 @@ import hashlib
 import io
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import tomllib
@@ -69,17 +71,23 @@ def _metadata(**changes: str) -> bytes:
     ).encode()
 
 
+def _members() -> dict[str, bytes]:
+    """Return the members of a complete wheel."""
+    return {
+        "example_pkg/__init__.py": b"",
+        "example_pkg/py.typed": b"",
+        DIST + "METADATA": _metadata(),
+        DIST + "licenses/LICENSES/AGPL-3.0-or-later.txt": b"licence",
+        DIST + "licenses/NOTICE.md": b"notice",
+    }
+
+
 def make_wheel(
     path: Path, members: dict[str, bytes] | None = None, *, rows: list[list[str]] | None = None
 ) -> Path:
     """Write a wheel whose record verifies unless ``rows`` replaces it."""
     if members is None:
-        members = {
-            "example_pkg/__init__.py": b"",
-            "example_pkg/py.typed": b"",
-            DIST + "METADATA": _metadata(),
-            DIST + "licenses/LICENSES/AGPL-3.0-or-later.txt": b"licence",
-        }
+        members = _members()
     if rows is None:
         rows = [
             [
@@ -147,7 +155,7 @@ def _run_tool(*arguments: str, **environment: str) -> tuple[int, dict[str, Any]]
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", **environment},
         capture_output=True,
         text=True,
-        timeout=240,
+        timeout=300,
         check=False,
     )
     assert result.stdout, result.stderr
@@ -175,6 +183,53 @@ def test_actual_boundary_passes() -> None:
         report["wheel"]
         == f"{SELECTED['name'].replace('-', '_')}-{SELECTED['version']}-py3-none-any.whl"
     )
+
+
+def test_the_source_package_runs_the_documented_comparison(tmp_path: Path) -> None:
+    """Build and unpack the real source package, then run the guide's command in its folder."""
+    built = subprocess.run(
+        [
+            *(str(ROOT / wheel_boundary.UV), "build", "--sdist", "--offline", "--no-config"),
+            *("--no-build-isolation", "--python", str(ROOT / wheel_boundary.PYTHON)),
+            *("--out-dir", str(tmp_path / "dist"), str(ROOT)),
+        ],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "SOURCE_DATE_EPOCH": str(wheel_boundary.SOURCE_DATE_EPOCH),
+            "UV_CACHE_DIR": str(tmp_path / "cache"),
+        },
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    assert built.returncode == 0, built.stderr
+    name = f"{PACKAGE_NAME}-{SELECTED['version']}"
+    with tarfile.open(tmp_path / "dist" / f"{name}.tar.gz") as archive:
+        archive.extractall(tmp_path, filter="data")
+    unpacked = tmp_path / name
+    for licence in SELECTED["license-files"]:
+        assert (unpacked / licence).read_bytes() == (ROOT / licence).read_bytes()
+    guide = (ROOT / "docs" / "linear-lc.md").read_text(encoding="utf-8").splitlines()
+    (documented,) = [line for line in guide if line.startswith(f"{SELECTED['name']} ")]
+    arguments = shlex.split(documented)[1:]
+    entry = f"import sys; from {PACKAGE_NAME}.command import main; sys.exit(main())"
+    result = subprocess.run(
+        [sys.executable, "-c", entry, *arguments],
+        cwd=unpacked,
+        env={
+            **os.environ,
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONPATH": str(unpacked / "src"),
+        },
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert json.loads(result.stdout)["verdict"] == "agrees"
 
 
 def test_read_project(tmp_path: Path) -> None:
@@ -240,6 +295,22 @@ def test_wheel_member_and_metadata_refusals(tmp_path: Path) -> None:
     assert "metadata_missing" in _codes(inspect_wheel(missing, PROJECT, PACKAGE))
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "example_pkg/py.typed",
+        DIST + "licenses/LICENSES/AGPL-3.0-or-later.txt",
+        DIST + "licenses/NOTICE.md",
+    ],
+)
+def test_required_members(tmp_path: Path, name: str) -> None:
+    """Refuse a wheel without its typing marker, its licence or its notice."""
+    members = _members()
+    del members[name]
+    issues = inspect_wheel(make_wheel(tmp_path / "a.whl", members), PROJECT, PACKAGE)
+    assert BoundaryIssue(name, "required_member_missing") in issues
+
+
 def test_record_refusals(tmp_path: Path) -> None:
     """Refuse an incomplete, malformed or wrong record."""
     members = {
@@ -247,6 +318,7 @@ def test_record_refusals(tmp_path: Path) -> None:
         "example_pkg/py.typed": b"",
         DIST + "METADATA": _metadata(),
         DIST + "licenses/LICENSES/AGPL-3.0-or-later.txt": b"licence",
+        DIST + "licenses/NOTICE.md": b"notice",
     }
     rows = [
         ["example_pkg/__init__.py", "sha256=wrong", "1"],
