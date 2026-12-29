@@ -22,7 +22,7 @@ REPOSITORY_NAME = "QUANTIZATION-WITNESS"
 LIFECYCLE = "public_repository"
 #: The canonical public remote: the lower-case repository name under the owner account.
 PUBLIC_REMOTE = "https://github.com/anulum/quantization-witness"
-LOCK_SHA256 = "4b77673355bdb49492046c96a815f8e13dc20f9dc2d20904c9a9d73533a2e022"
+LOCK_SHA256 = "161a7474174406d20462a35833b2cfd1ac8b8d5564c10bf8e4a60d7eb209e0b3"
 MAX_INPUT_BYTES = 1_048_576
 
 
